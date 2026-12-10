@@ -1,5 +1,5 @@
 [project]
-version = "0.0.52"
+version = "0.0.53"
 name = "clearskies-module-template"
 description = "A copier template for Clearskies modules"
 readme = "README.md"
