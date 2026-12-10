@@ -2,6 +2,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 # The root directory of your template project
 TEMPLATE_DIR = Path(__file__).parent.parent
@@ -39,6 +40,10 @@ def test_template_generation_scratch(tmp_path: Path):
         "create_backends=True",
         "--data",
         'extra_test_paths=["api_spec/**"]',
+        "--data",
+        "author_name=Pat O'Brien",
+        "--data",
+        'python_versions=["3.12", "3.13"]',
         str(TEMPLATE_DIR),
         str(project_destination),
     ]
@@ -104,6 +109,8 @@ def test_template_generation_scratch(tmp_path: Path):
     assert "uv run ty check src" in pre_commit_content
     assert "args: [-d, relaxed]" in pre_commit_content
     assert "args: [--assume-in-merge]" in pre_commit_content
+    assert "stages: [pre-push]" in pre_commit_content
+    assert "post-checkout" not in pre_commit_content
 
     ruff_config_path = project_destination / "ruff.toml"
     assert ruff_config_path.is_file()
@@ -118,19 +125,40 @@ def test_template_generation_scratch(tmp_path: Path):
     assert "run-mypy" not in run_tests_workflow_content
     assert "'.github/workflows/tests-matrix.yaml'" in run_tests_workflow_content
     assert "'.github/workflows/run-tests.yml'" in run_tests_workflow_content
-    assert "              - 'api_spec/**'\n            src:" in run_tests_workflow_content
+    assert "              - 'api_spec/**'\n            tests:" in run_tests_workflow_content
+    assert "fixtures-pypi" not in run_tests_workflow_content
+    assert "          - '3.12'\n          - '3.13'\n      fail-fast" in run_tests_workflow_content
     assert "${{ steps.changes.outputs.project }}" in run_tests_workflow_content
 
     assert 'Docs = "https://clearskies.info/modules/' in pyproject_toml_content
     assert "[project.optional-dependencies]" not in pyproject_toml_content
     assert '"integration"' not in pyproject_toml_content
+    assert '"app"' not in pyproject_toml_content
+    assert 'Repository = "https://github.com/clearskies-py/test-service"' in pyproject_toml_content
+
+    readme_content = (project_destination / "README.md").read_text()
+    assert "build_test_service_module()" in readme_content
+    assert "uv pip install" not in readme_content
+
+    jekyll_config = yaml.safe_load((project_destination / "docs" / "jekyll" / "_config.yml").read_text())
+    assert jekyll_config["aux_links"]["'Test Service' on GitHub"] == "https://github.com/clearskies-py/test-service"
+    assert f"Copyright &copy; {current_year} Pat O'Brien." in jekyll_config["footer_content"]
+    assert jekyll_config["gh_edit_repository"] == "https://github.com/clearskies-py/test-service"
+
+    update_manifest_content = (project_destination / "docs" / "python" / "update_manifest.py").read_text()
+    assert "import clearskies" not in update_manifest_content
+
+    ruff = subprocess.run(["ruff", "check", str(project_destination)], capture_output=True, text=True)
+    assert ruff.returncode == 0, ruff.stdout
 
     assert not (project_destination / "tests" / "test_sample.py").exists()
     assert 'import_module("clearskies_test_service")' in (project_destination / "tests" / "test_import.py").read_text()
 
     docs_workflow_content = (project_destination / ".github" / "workflows" / "docs.yaml").read_text()
     assert "touch manifest.json" not in docs_workflow_content
-    assert "aws s3api head-object" in docs_workflow_content
+    assert '--if-match "$etag"' in docs_workflow_content
+    assert "uv add" not in docs_workflow_content
+    assert "sudo bundle exec" not in docs_workflow_content
     assert "group: docs-publish" in docs_workflow_content
 
     for workflow in (project_destination / ".github" / "workflows").iterdir():
@@ -142,6 +170,9 @@ def test_template_generation_scratch(tmp_path: Path):
     tests_matrix_workflow_path = project_destination / ".github" / "workflows" / "tests-matrix.yaml"
     assert tests_matrix_workflow_path.is_file()
     tests_matrix_workflow_content = tests_matrix_workflow_path.read_text()
+    for job in ("ruff-check", "ruff-format"):
+        job_steps = tests_matrix_workflow_content.split(f"  {job}:\n", 1)[1].split("astral-sh/ruff-action", 1)[0]
+        assert "actions/checkout@" in job_steps, f"{job} must check out the code before running ruff"
     assert "jobs:\n  ty:" in tests_matrix_workflow_content
     assert "uv run ty check src" in tests_matrix_workflow_content
 

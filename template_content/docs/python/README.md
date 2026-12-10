@@ -36,7 +36,7 @@ python update_manifest.py --manifest_file=custom_manifest.json --pyproject_file=
 ## Requirements
 
 - Python 3.12+
-- `clear-skies` and `clear-skies-doc-builder` packages
+- `clear-skies-doc-builder` for `build.py` (`update_manifest.py` only needs the standard library)
 
 ## License
 
