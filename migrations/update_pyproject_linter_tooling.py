@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -22,6 +23,9 @@ REQUIRED_DEV_DEPENDENCIES = [
     "ty>=1.3.0",
 ]
 
+# A bare name, optionally with a single ">=" floor. Anything else is a custom pin we leave alone.
+_SIMPLE_REQUIREMENT = re.compile(r"\s*[A-Za-z0-9_.-]+\s*(?:>=\s*([0-9]+(?:\.[0-9]+)*))?\s*")
+
 
 def _dependency_name(requirement: str) -> str:
     match = re.match(r"\s*([A-Za-z0-9_.-]+)", requirement)
@@ -30,18 +34,52 @@ def _dependency_name(requirement: str) -> str:
     return match.group(1).lower().replace("_", "-")
 
 
-def _merge_dependencies(existing: list[str]) -> list[str]:
-    required_names = {_dependency_name(dep) for dep in REQUIRED_DEV_DEPENDENCIES}
-    merged = list(REQUIRED_DEV_DEPENDENCIES)
+def _version(text: str) -> tuple[int, ...]:
+    parts = [int(part) for part in text.split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+def _keep_existing(existing: str, required: str) -> bool:
+    """Keep the user's entry unless it is a bare name or a lower ">=" floor than ours."""
+    match = _SIMPLE_REQUIREMENT.fullmatch(existing)
+    if not match:
+        return True
+    if match.group(1) is None:
+        return False
+    required_match = _SIMPLE_REQUIREMENT.fullmatch(required)
+    assert required_match and required_match.group(1), required
+    return _version(match.group(1)) >= _version(required_match.group(1))
+
+
+def _merge_dependencies(existing: list[str | dict]) -> list[str | dict]:
+    required = {_dependency_name(dep): dep for dep in REQUIRED_DEV_DEPENDENCIES}
+    merged: list[str | dict] = []
     for dep in existing:
-        if _dependency_name(dep) not in required_names:
+        if not isinstance(dep, str):  # e.g. { include-group = "test" }
             merged.append(dep)
+            continue
+        name = _dependency_name(dep)
+        if name in required:
+            merged.append(dep if _keep_existing(dep, required[name]) else required[name])
+            del required[name]
+        else:
+            merged.append(dep)
+    merged.extend(required.values())
     return merged
 
 
-def _render_dev_block(dependencies: list[str]) -> list[str]:
+def _render_value(value: str | dict) -> str:
+    # JSON strings are valid TOML basic strings, so quotes in markers stay escaped.
+    if isinstance(value, dict):
+        return "{ " + ", ".join(f"{key} = {json.dumps(item)}" for key, item in value.items()) + " }"
+    return json.dumps(value)
+
+
+def _render_dev_block(dependencies: list[str | dict]) -> list[str]:
     block = ["dev = [\n"]
-    block.extend([f'    "{dependency}",\n' for dependency in dependencies])
+    block.extend([f"    {_render_value(dependency)},\n" for dependency in dependencies])
     block.append("]\n")
     return block
 
@@ -61,11 +99,9 @@ def _find_section_bounds(lines: list[str], section: str) -> tuple[int, int] | No
 
 def _find_dev_block(lines: list[str], start: int, end: int) -> tuple[int, int] | None:
     for index in range(start + 1, end):
-        stripped = lines[index].strip()
-        if stripped.startswith("dev") and "[" in stripped:
-            depth = lines[index][lines[index].index("[") :].count("[") - lines[index][lines[index].index("[") :].count(
-                "]"
-            )
+        if re.match(r"\s*dev\s*=", lines[index]):
+            rest = lines[index][lines[index].index("[") :]
+            depth = rest.count("[") - rest.count("]")
             block_end = index
             while depth > 0 and block_end + 1 < end:
                 block_end += 1
@@ -74,18 +110,20 @@ def _find_dev_block(lines: list[str], start: int, end: int) -> tuple[int, int] |
     return None
 
 
-def update_pyproject(path: Path) -> bool:
-    original_text = path.read_text()
+def migrate_text(original_text: str) -> str:
+    """Return the pyproject text with the required dev dependencies merged in."""
     parsed = tomllib.loads(original_text)
-    dependency_groups = parsed.get("dependency-groups", {})
-    existing_dev = dependency_groups.get("dev", [])
+    existing_dev = parsed.get("dependency-groups", {}).get("dev", [])
     if not isinstance(existing_dev, list):
         raise ValueError("[dependency-groups].dev must be a list")
 
-    merged_dev = _merge_dependencies([str(item) for item in existing_dev])
+    merged_dev = _merge_dependencies(existing_dev)
+    if merged_dev == existing_dev:
+        return original_text
 
-    lines = path.read_text().splitlines(keepends=True)
+    lines = original_text.splitlines(keepends=True)
     section_bounds = _find_section_bounds(lines, "dependency-groups")
+    # shortcut: the dev block is re-rendered, so comments inside it are lost when it changes.
     replacement = _render_dev_block(merged_dev)
 
     if section_bounds is None:
@@ -107,10 +145,8 @@ def update_pyproject(path: Path) -> bool:
             lines[dev_start : dev_end + 1] = replacement
 
     updated_text = "".join(lines)
-    if updated_text == original_text:
-        return False
-    path.write_text(updated_text)
-    return True
+    tomllib.loads(updated_text)  # never write a file that no longer parses
+    return updated_text
 
 
 def main() -> int:
@@ -125,17 +161,18 @@ def main() -> int:
         return 2
 
     original_text = pyproject_file.read_text()
-    changed = update_pyproject(pyproject_file)
+    updated_text = migrate_text(original_text)
+    changed = updated_text != original_text
 
     if args.check:
         if changed:
-            pyproject_file.write_text(original_text)
             print("pyproject.toml needs linter/tooling dependency migration")
             return 1
         print("pyproject.toml linter/tooling dependencies are up to date")
         return 0
 
     if changed:
+        pyproject_file.write_text(updated_text)
         print(f"Updated {pyproject_file}")
     else:
         print(f"No changes needed for {pyproject_file}")
