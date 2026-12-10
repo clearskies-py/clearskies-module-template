@@ -5,9 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.0] - 2026-12-10
+
+### Changed
+- Merge pull request #3 from clearskies-py/fix/audit-followups by @tnijboer in [#3](https://github.com/clearskies-py/clearskies-module-template/pull/3)
+- Keep the tooling in project dependencies
+- Run the template tests on pull requests
+
+### Fixed
+- Guard the shared docs manifest against lost updates
+- Keep other groups and user pins in dev update
+- Repair undefined variables and CI gaps
+
 ## [0.0.53] - 2026-12-10
 
 ### Changed
+- Bump version to v0.0.53 by @github-actions[bot]
 - Merge pull request #2 from clearskies-py/fix/template-ci-hardening by @tnijboer in [#2](https://github.com/clearskies-py/clearskies-module-template/pull/2)
 - Update linters to latest and follow rule renames
 - Ignore report.xml in generated projects
@@ -254,6 +267,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## New Contributors
 * @github-actions[bot] made their first contribution
 * @ made their first contribution
+[0.1.0]: https://github.com/clearskies-py/clearskies-module-template/compare/v0.0.53..v0.1.0
 [0.0.53]: https://github.com/clearskies-py/clearskies-module-template/compare/v0.0.52..v0.0.53
 [0.0.52]: https://github.com/clearskies-py/clearskies-module-template/compare/v0.0.51..v0.0.52
 [0.0.51]: https://github.com/clearskies-py/clearskies-module-template/compare/v0.0.50..v0.0.51
