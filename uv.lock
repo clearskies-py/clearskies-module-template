@@ -206,12 +206,8 @@ wheels = [
 name = "clearskies-module-template"
 version = "0.0.53"
 source = { virtual = "." }
-
-[package.dev-dependencies]
-dev = [
+dependencies = [
     { name = "certifi" },
-    { name = "clear-skies" },
-    { name = "clear-skies-doc-builder" },
     { name = "copier" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -220,19 +216,27 @@ dev = [
     { name = "ty" },
 ]
 
-[package.metadata]
-
-[package.metadata.requires-dev]
+[package.dev-dependencies]
 dev = [
+    { name = "clear-skies" },
+    { name = "clear-skies-doc-builder" },
+]
+
+[package.metadata]
+requires-dist = [
     { name = "certifi", specifier = ">=2026.10.19" },
-    { name = "clear-skies", specifier = ">=2.0.6" },
-    { name = "clear-skies-doc-builder", specifier = ">=2.0.4" },
     { name = "copier", specifier = ">=9.19.1" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.17.6" },
     { name = "ty", specifier = ">=1.3.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "clear-skies", specifier = ">=2.0.6" },
+    { name = "clear-skies-doc-builder", specifier = ">=2.0.4" },
 ]
 
 [[package]]
