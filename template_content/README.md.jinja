@@ -51,8 +51,6 @@ Linter/tooling dependency alignment is handled automatically by the template's C
 import clearskies
 import {{ package_name }}
 
-wsgi = clearskies.contexts.WsgiRef(
-    {{ package_name }}.build_{{ service_name|replace('-', '_') }}_module()
-)
+wsgi = clearskies.contexts.WsgiRef({{ package_name }}.build_{{ service_name|replace('-', '_') }}_module())
 wsgi()
 ```

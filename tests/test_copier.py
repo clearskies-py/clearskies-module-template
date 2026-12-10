@@ -144,3 +144,11 @@ def test_template_generation_scratch(tmp_path: Path):
     tests_matrix_workflow_content = tests_matrix_workflow_path.read_text()
     assert "jobs:\n  ty:" in tests_matrix_workflow_content
     assert "uv run ty check src" in tests_matrix_workflow_content
+
+    ty_config_content = (project_destination / "ty.toml").read_text()
+    for renamed in ("invalid-return-type", "unresolved-attribute", "unresolved-import"):
+        assert f"{renamed} =" not in ty_config_content
+
+    vscode_settings_content = (project_destination / ".vscode" / "settings.json").read_text()
+    assert "ruff.nativeServer" not in vscode_settings_content
+    assert "mypy" not in vscode_settings_content
