@@ -84,10 +84,10 @@ def _read_and_sanitize_manifest(manifest_file: str) -> ManifestData:
             data: list | dict = json.load(f)
         if not isinstance(data, list):
             print(
-                "Warning: Manifest content is not a list. Starting fresh.",
+                f"ERROR: '{manifest_file}' is not a JSON list. Refusing to overwrite it.",
                 file=sys.stderr,
             )
-            return []
+            sys.exit(1)
 
         # Ensure every item in the list is a dictionary with a 'name' key
         clean_data: ManifestData = [item for item in data if isinstance(item, dict) and "name" in item]

@@ -15,15 +15,10 @@ classifiers = [
 ]
 
 [project.urls]
-Docs = "https://{{ site_base_url }}/{{ docs_modules_location_trimmed }}/{{ pypi_package_name }}"
+Docs = "{{ site_base_url }}/{{ docs_modules_location_trimmed }}/{{ pypi_package_name }}"
 Repository = "https://github.com/clearskies-py/{{ module_name }}"
 Issues = "https://github.com/clearskies-py/{{ module_name }}/issues"
 Changelog = "https://github.com/clearskies-py/{{ module_name }}/blob/main/CHANGELOG.md"
-
-[project.optional-dependencies]
-dev = [
-    "types-requests>=2.32.4"
-]
 
 [build-system]
 requires = ["hatchling"]
@@ -46,7 +41,6 @@ minversion = "6.0"
 addopts = "-ra -q"
 testpaths = [
     "tests",
-    "integration",
 ]
 pythonpath = [
   "app"
@@ -55,11 +49,12 @@ pythonpath = [
 # This is the dedicated section for uv"s configuration
 [dependency-groups]
 dev = [
-    "pre-commit>=4.3.0",
-    "pytest>=8.4.1",
-    "pytest-cov>=6.2.1",
-    "ruff>=0.12.10",
-    "ty>=0.0.35"
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "ty>=1.3.0",
+    "types-requests>=2.33.0.20261030",
 ]
 docs = [
     "clear-skies-doc-builder>=2.0.4",

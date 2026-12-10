@@ -37,6 +37,8 @@ def test_template_generation_scratch(tmp_path: Path):
         "module_display_name='Test Service'",
         "--data",
         "create_backends=True",
+        "--data",
+        'extra_test_paths=["api_spec/**"]',
         str(TEMPLATE_DIR),
         str(project_destination),
     ]
@@ -114,9 +116,39 @@ def test_template_generation_scratch(tmp_path: Path):
     run_tests_workflow_content = run_tests_workflow_path.read_text()
     assert "run-ty:" in run_tests_workflow_content
     assert "run-mypy" not in run_tests_workflow_content
+    assert "'.github/workflows/tests-matrix.yaml'" in run_tests_workflow_content
+    assert "'.github/workflows/run-tests.yml'" in run_tests_workflow_content
+    assert "              - 'api_spec/**'\n            src:" in run_tests_workflow_content
+    assert "${{ steps.changes.outputs.project }}" in run_tests_workflow_content
+
+    assert 'Docs = "https://clearskies.info/modules/' in pyproject_toml_content
+    assert "[project.optional-dependencies]" not in pyproject_toml_content
+    assert '"integration"' not in pyproject_toml_content
+
+    assert not (project_destination / "tests" / "test_sample.py").exists()
+    assert 'import_module("clearskies_test_service")' in (project_destination / "tests" / "test_import.py").read_text()
+
+    docs_workflow_content = (project_destination / ".github" / "workflows" / "docs.yaml").read_text()
+    assert "touch manifest.json" not in docs_workflow_content
+    assert "aws s3api head-object" in docs_workflow_content
+    assert "group: docs-publish" in docs_workflow_content
+
+    for workflow in (project_destination / ".github" / "workflows").iterdir():
+        for line in workflow.read_text().splitlines():
+            if "uses: " in line and "uses: ./" not in line:
+                ref = line.split("@", 1)[1].split()[0]
+                assert len(ref) == 40, f"{workflow.name}: action not pinned to a SHA: {line.strip()}"
 
     tests_matrix_workflow_path = project_destination / ".github" / "workflows" / "tests-matrix.yaml"
     assert tests_matrix_workflow_path.is_file()
     tests_matrix_workflow_content = tests_matrix_workflow_path.read_text()
     assert "jobs:\n  ty:" in tests_matrix_workflow_content
     assert "uv run ty check src" in tests_matrix_workflow_content
+
+    ty_config_content = (project_destination / "ty.toml").read_text()
+    for renamed in ("invalid-return-type", "unresolved-attribute", "unresolved-import"):
+        assert f"{renamed} =" not in ty_config_content
+
+    vscode_settings_content = (project_destination / ".vscode" / "settings.json").read_text()
+    assert "ruff.nativeServer" not in vscode_settings_content
+    assert "mypy" not in vscode_settings_content

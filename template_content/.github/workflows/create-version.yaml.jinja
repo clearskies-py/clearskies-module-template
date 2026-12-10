@@ -33,13 +33,13 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
           token: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
 
       - name: Install uv and set the python version
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: '3.12'
           enable-cache: true
@@ -62,14 +62,14 @@ jobs:
 
       # STEP 1: Generate all changelog files using the --bump flag
       - name: Update Main Changelog File
-        uses: orhun/git-cliff-action@v4
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: cliff.toml
           args: --tag {% raw %}${{ steps.bump.outputs.tag }}{% endraw %} --output CHANGELOG.md
 
       - name: Extract Latest Changelog for Release Body
         id: changelog
-        uses: orhun/git-cliff-action@v4
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: cliff.toml
           args: --unreleased --tag {% raw %}${{ steps.bump.outputs.tag }}{% endraw %} --strip all

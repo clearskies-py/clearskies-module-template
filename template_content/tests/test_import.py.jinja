@@ -1,0 +1,8 @@
+from __future__ import annotations
+
+import importlib
+
+
+def test_package_imports() -> None:
+    """The package imports cleanly."""
+    importlib.import_module("{{ package_name }}")
