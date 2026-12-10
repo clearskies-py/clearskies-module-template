@@ -103,6 +103,13 @@ minimum_python_version:
   default: "{{ python_versions | map('float') | sort | first | string }}"
   when: false
 
+extra_test_paths:
+  type: yaml
+  help: >-
+    Extra path globs (YAML list) that should trigger the CI tests,
+    e.g. ["api_spec/**"].
+  default: []
+
 _subdirectory: template_content
 _templates_suffix: .jinja
 

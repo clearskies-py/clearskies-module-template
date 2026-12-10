@@ -39,7 +39,7 @@ jobs:
           persist-credentials: false
 
       - name: Install uv and set the python version
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: ${{ inputs.python-version }}
           enable-cache: true
@@ -57,14 +57,14 @@ jobs:
           persist-credentials: false
 
       - name: Install uv and set the python version
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           python-version: ${{ inputs.python-version }}
           enable-cache: true
       - name: Install dependencies
         run: uv sync --locked --all-extras --dev
       - name: Flaky Test Script
-        uses: nick-fields/retry@v3
+        uses: nick-fields/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3.0.2
         with:
           timeout_minutes: 10
           max_attempts: 2
@@ -76,7 +76,7 @@ jobs:
     runs-on: ${{ inputs.runner }}
     if: inputs.run-ruff-check
     steps:
-      - uses: astral-sh/ruff-action@v3
+      - uses: astral-sh/ruff-action@4919ec5cf1f49eff0871dbcea0da843445b837e6 # v3.6.1
         with:
           args: "check --diff"
 
@@ -85,6 +85,6 @@ jobs:
     runs-on: ${{ inputs.runner }}
     if: inputs.run-ruff-format
     steps:
-      - uses: astral-sh/ruff-action@v3
+      - uses: astral-sh/ruff-action@4919ec5cf1f49eff0871dbcea0da843445b837e6 # v3.6.1
         with:
           args: "format --diff"
