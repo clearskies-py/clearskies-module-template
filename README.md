@@ -28,7 +28,7 @@ copier copy https://github.com/clearskies-py/clearskies-module-template my-modul
 This will prompt you for the necessary information to configure your module:
 
 - `module_name`: The name of the module (e.g., gitlab, snyk, wiz)
-- `service_display_name`: Display name of the module (e.g., GitLab, Snyk, Wiz)
+- `module_display_name`: Display name of the module (e.g., GitLab, Snyk, Wiz)
 - `author_name`: Your name
 - `author_email`: Your email
 - `create_backends`: Does this module need backends?
