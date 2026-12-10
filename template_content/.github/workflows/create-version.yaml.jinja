@@ -98,7 +98,7 @@ jobs:
 
       # STEP 5: Create the release
       - name: Create Stable GitHub Release
-        if: "!(contains(inputs.bump_type, 'alpha') || contains(inputs.bump_type, 'beta') || contains(inputs.bump_type, 'rc'))"
+        if: "!(contains(inputs.bump_type, 'alpha') || contains(inputs.bump_type, 'beta') || contains(inputs.bump_type, 'rc') || contains(inputs.bump_type, 'dev'))"
         env:
           GH_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
         run: |
@@ -108,7 +108,7 @@ jobs:
             dist/* # <-- This uploads the build files
 
       - name: Create Pre-Release on GitHub
-        if: "contains(inputs.bump_type, 'alpha') || contains(inputs.bump_type, 'beta') || contains(inputs.bump_type, 'rc')"
+        if: "contains(inputs.bump_type, 'alpha') || contains(inputs.bump_type, 'beta') || contains(inputs.bump_type, 'rc') || contains(inputs.bump_type, 'dev')"
         env:
           GH_TOKEN: {% raw %}${{ secrets.GITHUB_TOKEN }}{% endraw %}
         run: |

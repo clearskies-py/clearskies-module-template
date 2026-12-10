@@ -9,7 +9,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     name: Publish Doc Site to S3
     runs-on: ubuntu-latest
-    # The manifest is read-modify-write; never run two publishes at once.
+    # Serializes publishes within this repo; the manifest upload below also guards against other repos.
     concurrency:
       group: docs-publish
       cancel-in-progress: false
@@ -38,7 +38,6 @@ jobs:
       - name: Publish
         run: |
             uv sync --locked --all-groups --all-extras
-            uv add clear-skies-doc-builder --group doc
             export PYTHONPATH="$PWD/src"
             cd docs/python
             uv run build.py
@@ -49,18 +48,33 @@ jobs:
             cp ../../README.md _includes/project_readme.md
             cp ../../CHANGELOG.md _includes/project_changelog.md
             sudo bundle install
-            sudo bundle exec jekyll build
+            bundle exec jekyll build
             cd _site
             aws s3 sync --delete . s3://clearskies.info/{{ docs_modules_location_trimmed }}/{{ pypi_package_name }}/
             cd ../../python
             manifest_key="{{ docs_modules_location_trimmed }}/manifest.json"
-            if head_error=$(aws s3api head-object --bucket clearskies.info --key "$manifest_key" 2>&1 >/dev/null); then
-              aws s3 cp "s3://clearskies.info/$manifest_key" manifest.json
-            elif [[ "$head_error" == *"(404)"* ]]; then
-              echo "No manifest at $manifest_key yet, starting a new one."
-            else
-              echo "$head_error" >&2
-              exit 1
-            fi
-            uv run update_manifest.py --pyproject_file=../../pyproject.toml --modules_location={{ docs_modules_location_trimmed }}
-            aws s3 cp manifest.json s3://clearskies.info/{{ docs_modules_location_trimmed }}/manifest.json
+            # Other module repos write the same manifest, so upload only if nobody changed it since we read it.
+            for attempt in 1 2 3 4 5; do
+              rm -f manifest.json
+              if etag=$(aws s3api get-object --bucket clearskies.info --key "$manifest_key" manifest.json --query ETag --output text 2>get_error); then
+                condition=(--if-match "$etag")
+              elif grep -q "NoSuchKey" get_error; then
+                echo "No manifest at $manifest_key yet, starting a new one."
+                condition=(--if-none-match "*")
+              else
+                cat get_error >&2
+                exit 1
+              fi
+              uv run update_manifest.py --pyproject_file=../../pyproject.toml --modules_location={{ docs_modules_location_trimmed }}
+              if aws s3api put-object --bucket clearskies.info --key "$manifest_key" --body manifest.json --content-type application/json "${condition[@]}" >/dev/null 2>put_error; then
+                exit 0
+              fi
+              if ! grep -qE "PreconditionFailed|ConditionalRequestConflict" put_error; then
+                cat put_error >&2
+                exit 1
+              fi
+              echo "Manifest changed while we updated it (attempt $attempt), retrying."
+              sleep $((attempt * 2))
+            done
+            echo "Could not update $manifest_key after 5 attempts." >&2
+            exit 1

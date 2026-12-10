@@ -26,11 +26,8 @@ To set up your development environment with pre-commit hooks:
 # Install uv if not already installed
 pip install uv
 
-# Create a virtual environment and install all dependencies (including dev)
+# Create a virtual environment and install all dependencies (including dev tools such as ruff and ty)
 uv sync
-
-# Install dev dependencies (including ruff and ty) in the project environment
-uv pip install .[dev]
 
 # Install pre-commit hooks
 uv run pre-commit install
@@ -47,10 +44,12 @@ Linter/tooling dependency alignment is handled automatically by the template's C
 
 ## Usage Example
 
+Once the package exposes a `build_{{ module_name|replace('-', '_') }}_module()` function that returns your endpoints, you can serve it like this:
+
 ```python
 import clearskies
 import {{ package_name }}
 
-wsgi = clearskies.contexts.WsgiRef({{ package_name }}.build_{{ service_name|replace('-', '_') }}_module())
+wsgi = clearskies.contexts.WsgiRef({{ package_name }}.build_{{ module_name|replace('-', '_') }}_module())
 wsgi()
 ```

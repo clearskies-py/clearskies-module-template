@@ -113,18 +113,6 @@ extra_test_paths:
 _subdirectory: template_content
 _templates_suffix: .jinja
 
-# Template metadata for updates
-_envops:
-  block_start_string: '{%'
-  block_end_string: '%}'
-  variable_start_string: '{{'
-  variable_end_string: '}}'
-  comment_start_string: '{#'
-  comment_end_string: '#}'
-
-# Make sure git metadata is preserved for updates
-_preserve_symlinks: true
-
 _migrations:
   - command: >-
       uv run python "{{ _copier_conf.src_path }}/migrations/update_pyproject_linter_tooling.py"
@@ -164,6 +152,3 @@ _message_after_update: |
   Next steps:
     uv sync
     uv run pre-commit run --all-files
-
-_extensions:
-  - jinja2_time.TimeExtension

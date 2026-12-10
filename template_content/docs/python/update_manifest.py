@@ -1,34 +1,21 @@
 # /// script
 # requires-python = ">=3.12"
-# dependencies = [
-#     "clear-skies>=2.0",
-# ]
+# dependencies = []
 # ///
 from __future__ import annotations
 
+import argparse
 import json
 import os
-import re
 import sys
-
-import clearskies
+import tomllib
 
 ManifestEntry = dict[str, str]
 ManifestData = list[ManifestEntry]
 
 
-def update_manifest(input_output: clearskies.input_outputs.Cli) -> None:
-    """
-    Sanitizes, checks, updates, and sorts a manifest.json file.
-
-    The clearskies.contexts.Cli context will pass the command-line arguments
-    directly to these parameters after validation and applying defaults from the schema.
-    """
-    args = json.loads(input_output.get_body())
-    manifest_file: str = args.get("manifest_file", "manifest.json")
-    pyproject_file: str = args.get("pyproject_file", "pyproject.toml")
-    modules_location: str = args.get("modules_location", "modules")
-
+def update_manifest(manifest_file: str, pyproject_file: str, modules_location: str) -> None:
+    """Sanitize, check, update, and sort a manifest.json file."""
     # Step 1: Read and sanitize the manifest.
     manifest_data: ManifestData = _read_and_sanitize_manifest(manifest_file)
 
@@ -65,7 +52,6 @@ def update_manifest(input_output: clearskies.input_outputs.Cli) -> None:
     _write_manifest(manifest_file, sorted_manifest)
 
     print("Manifest update complete.")
-    sys.exit(0)
 
 
 def _read_and_sanitize_manifest(manifest_file: str) -> ManifestData:
@@ -106,12 +92,8 @@ def _get_module_name_from_pyproject(pyproject_file: str) -> str | None:
     """Find the project name from a pyproject.toml file."""
     if not os.path.exists(pyproject_file):
         return None
-    with open(pyproject_file, "r") as f:
-        for line in f:
-            match = re.match(r'^\s*name\s*=\s*"(.*?)"', line)
-            if match:
-                return match.group(1)
-    return None
+    with open(pyproject_file, "rb") as f:
+        return tomllib.load(f).get("project", {}).get("name")
 
 
 def _write_manifest(manifest_file: str, data: ManifestData):
@@ -124,23 +106,10 @@ def _write_manifest(manifest_file: str, data: ManifestData):
         sys.exit(1)
 
 
-# Define the schema using a class, which is the standard, modern pattern.
-class CliInputSchema(clearskies.Schema):
-    pyproject_file = clearskies.columns.String(default="pyproject.toml")
-    manifest_file = clearskies.columns.String(default="manifest.json")
-    modules_location = clearskies.columns.String(default="modules")
-
-
-# Pass an instance of our schema class to the Callable endpoint.
-endpoint = clearskies.endpoints.Callable(
-    to_call=update_manifest,
-    input_schema=CliInputSchema,
-)
-
-# ...and wrap the endpoint in the Cli context.
-cli = clearskies.contexts.Cli(endpoint)
-
 if __name__ == "__main__":
-    # The cli() call will now use the defaults from the input_schema
-    # for any arguments that are not provided.
-    cli()
+    parser = argparse.ArgumentParser(description="Add this module to the docs manifest.")
+    parser.add_argument("--manifest_file", default="manifest.json")
+    parser.add_argument("--pyproject_file", default="pyproject.toml")
+    parser.add_argument("--modules_location", default="modules")
+    args = parser.parse_args()
+    update_manifest(args.manifest_file, args.pyproject_file, args.modules_location)

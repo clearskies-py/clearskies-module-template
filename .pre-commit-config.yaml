@@ -8,9 +8,7 @@ ci:
 default_install_hook_types:
     - pre-commit
     - commit-msg
-    - post-checkout
-    - post-merge
-    - post-rewrite
+    - pre-push
 
 default_stages: ["pre-commit"]
 
@@ -63,6 +61,7 @@ repos:
         types: [python]
         pass_filenames: false
         always_run: true
+        stages: [pre-push]
       - id: uv-ty
         name: Run type checks with ty using uv
         entry: bash -c 'uv run ty check .'

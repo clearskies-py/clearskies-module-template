@@ -16,9 +16,9 @@ classifiers = [
 
 [project.urls]
 Docs = "{{ site_base_url }}/{{ docs_modules_location_trimmed }}/{{ pypi_package_name }}"
-Repository = "https://github.com/clearskies-py/{{ module_name }}"
-Issues = "https://github.com/clearskies-py/{{ module_name }}/issues"
-Changelog = "https://github.com/clearskies-py/{{ module_name }}/blob/main/CHANGELOG.md"
+Repository = "https://github.com/{{ github_org_name }}/{{ module_name }}"
+Issues = "https://github.com/{{ github_org_name }}/{{ module_name }}/issues"
+Changelog = "https://github.com/{{ github_org_name }}/{{ module_name }}/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["hatchling"]
@@ -31,7 +31,6 @@ packages = ["src/{{ package_name }}"]
 exclude = [
     "src/{{ package_name }}/*_test.py",
     "src/{{ package_name }}/**/*_test.py",
-    "src/{{ package_name }}/integration_tests/*",
     "docs/**",
     "tests/**"
 ]
@@ -41,9 +40,6 @@ minversion = "6.0"
 addopts = "-ra -q"
 testpaths = [
     "tests",
-]
-pythonpath = [
-  "app"
 ]
 
 # This is the dedicated section for uv"s configuration

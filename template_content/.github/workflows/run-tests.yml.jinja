@@ -15,8 +15,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       project: ${{ steps.changes.outputs.project }}
-      fixtures-pypi: ${{ steps.changes.outputs.fixtures-pypi }}
-      src: ${{ steps.changes.outputs.src }}
       tests: ${{ steps.changes.outputs.tests }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -41,13 +39,12 @@ jobs:
               - '{{ path }}'
 {%- endfor %}
 {%- raw %}
-            src:
-              - *project
-              - 'src/**/*.py'
             tests:
               - *project
               - 'src/**/*.py'
               - 'tests/**'
+              - 'ruff.toml'
+              - 'ty.toml'
 
   lockfile:
     name: Check uv.lock
@@ -79,10 +76,11 @@ jobs:
     strategy:
       matrix:
         python-version:
-          - '3.11'
-          - '3.12'
-          - '3.13'
-          - '3.14'
+{%- endraw %}
+{%- for version in python_versions %}
+          - '{{ version }}'
+{%- endfor %}
+{%- raw %}
       fail-fast: false
 
   status:
